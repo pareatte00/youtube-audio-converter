@@ -29,11 +29,13 @@ The build script installs local build tools if needed, then creates:
 dist\YouTubeAudioConverterPortable\
   YouTubeAudioConverter.exe
   _internal\
+    assets\fonts\Outfit-Regular.ttf
   bin\
     ffmpeg.exe
 ```
 
 `yt-dlp` is embedded in the app package. `ffmpeg.exe` stays in `bin` so the app starts quickly.
+The app UI uses `Outfit-Regular.ttf`, which is bundled during portable builds.
 
 Run the app with:
 
@@ -76,6 +78,8 @@ dist/
 __pycache__/
 *.spec
 ```
+
+`fonts\Outfit-Regular.ttf` is source, not generated output, and should be committed.
 
 ## License
 

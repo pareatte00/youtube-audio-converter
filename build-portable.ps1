@@ -37,10 +37,15 @@ try {
 
   $SourceBin = Join-Path $PSScriptRoot "bin"
   $FfmpegExe = Join-Path $SourceBin "ffmpeg.exe"
+  $FontFile = Join-Path $PSScriptRoot "fonts\Outfit-Regular.ttf"
 
   if (-not (Test-Path $FfmpegExe)) {
     Write-Host "Installing portable ffmpeg..."
     powershell -ExecutionPolicy Bypass -File ".\install-tools.ps1" -TargetRoot $PSScriptRoot
+  }
+
+  if (-not (Test-Path $FontFile)) {
+    throw "Missing required font: $FontFile"
   }
 
   $OutputRoot = Join-Path $PSScriptRoot "dist\YouTubeAudioConverterPortable"
@@ -59,6 +64,7 @@ try {
     --distpath $IntermediateDist `
     --workpath $PortableWork `
     --collect-submodules "yt_dlp" `
+    --add-data "$FontFile;assets/fonts" `
     ".\youtube_audio_converter.py"
 
   Move-Item -LiteralPath (Join-Path $IntermediateDist "YouTubeAudioConverter") -Destination $OutputRoot

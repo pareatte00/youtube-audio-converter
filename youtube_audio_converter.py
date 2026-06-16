@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import ctypes
 import os
 import queue
 import re
@@ -9,6 +10,7 @@ import sys
 import tempfile
 import threading
 import tkinter as tk
+import tkinter.font as tkfont
 import urllib.request
 import zipfile
 from dataclasses import dataclass
@@ -21,6 +23,9 @@ OUTPUT_TEMPLATE = "%(title).180B [%(id)s].%(ext)s"
 DOWNLOAD_RE = re.compile(r"\[download\]\s+(\d+(?:\.\d+)?)%")
 YT_DLP_URL = "https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp.exe"
 FFMPEG_URL = "https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip"
+FONT_FILE_NAME = "Outfit-Regular.ttf"
+FONT_FAMILY = "Outfit"
+APP_FONT_FAMILY = "Segoe UI"
 
 
 @dataclass(frozen=True)
@@ -69,6 +74,56 @@ def get_resource_dir() -> Path:
     if getattr(sys, "frozen", False) and hasattr(sys, "_MEIPASS"):
         return Path(sys._MEIPASS).resolve()  # type: ignore[attr-defined]
     return get_app_dir()
+
+
+def find_font_file() -> Path | None:
+    for font_path in (
+        get_app_dir() / "fonts" / FONT_FILE_NAME,
+        get_app_dir() / "assets" / "fonts" / FONT_FILE_NAME,
+        get_resource_dir() / "assets" / "fonts" / FONT_FILE_NAME,
+    ):
+        if font_path.exists():
+            return font_path
+    return None
+
+
+def register_font(font_path: Path) -> None:
+    if os.name != "nt":
+        return
+
+    ctypes.windll.gdi32.AddFontResourceExW(str(font_path), 0x10, 0)
+
+
+def app_font(size: int, weight: str = "normal") -> tuple[str, int, str]:
+    return (APP_FONT_FAMILY, size, weight)
+
+
+def configure_app_fonts(root: tk.Tk) -> None:
+    global APP_FONT_FAMILY
+
+    font_path = find_font_file()
+    if font_path:
+        register_font(font_path)
+
+    available_families = set(tkfont.families(root))
+    APP_FONT_FAMILY = FONT_FAMILY if FONT_FAMILY in available_families else "Segoe UI"
+
+    named_fonts = {
+        "TkDefaultFont": (10, "normal"),
+        "TkTextFont": (10, "normal"),
+        "TkMenuFont": (10, "normal"),
+        "TkHeadingFont": (10, "bold"),
+        "TkCaptionFont": (10, "normal"),
+        "TkSmallCaptionFont": (9, "normal"),
+        "TkIconFont": (10, "normal"),
+        "TkTooltipFont": (9, "normal"),
+    }
+
+    for font_name, (size, weight) in named_fonts.items():
+        try:
+            tkfont.nametofont(font_name).configure(family=APP_FONT_FAMILY, size=size, weight=weight)
+        except tk.TclError:
+            continue
 
 
 def find_bundled_tool(exe_name: str) -> str | None:
@@ -165,7 +220,7 @@ class YouTubeAudioConverterApp:
         main.columnconfigure(0, weight=1)
         main.rowconfigure(8, weight=1)
 
-        ttk.Label(main, text=APP_TITLE, font=("", 18, "bold")).grid(row=0, column=0, sticky="w")
+        ttk.Label(main, text=APP_TITLE, font=app_font(18, "bold")).grid(row=0, column=0, sticky="w")
         ttk.Label(
             main,
             text="For videos you own, created, or have permission to download.",
@@ -241,7 +296,7 @@ class YouTubeAudioConverterApp:
         log_frame.grid(row=8, column=0, sticky="nsew", pady=(12, 0))
         log_frame.columnconfigure(0, weight=1)
         log_frame.rowconfigure(0, weight=1)
-        self.log_text = tk.Text(log_frame, height=10, wrap="word", state="disabled")
+        self.log_text = tk.Text(log_frame, font=app_font(10), height=10, wrap="word", state="disabled")
         self.log_text.grid(row=0, column=0, sticky="nsew")
         scrollbar = ttk.Scrollbar(log_frame, orient="vertical", command=self.log_text.yview)
         scrollbar.grid(row=0, column=1, sticky="ns")
@@ -599,6 +654,7 @@ def main() -> None:
         return
 
     root = tk.Tk()
+    configure_app_fonts(root)
     YouTubeAudioConverterApp(root)
     root.mainloop()
 
