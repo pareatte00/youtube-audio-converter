@@ -30,9 +30,10 @@ dist\YouTubeAudioConverterPortable\
   YouTubeAudioConverter.exe
   _internal\
   bin\
-    yt-dlp.exe
     ffmpeg.exe
 ```
+
+`yt-dlp` is embedded in the app package. `ffmpeg.exe` stays in `bin` so the app starts quickly.
 
 Run the app with:
 
@@ -41,6 +42,28 @@ Run the app with:
 ```
 
 Keep the whole `YouTubeAudioConverterPortable` folder together when moving it.
+
+## Build A Release Zip
+
+```powershell
+.\release.ps1
+```
+
+This reads `VERSION` and creates:
+
+```text
+dist\releases\YouTubeAudioConverter-v0.1.0-win64-portable.zip
+dist\releases\YouTubeAudioConverter-v0.1.0-win64-portable.zip.sha256
+```
+
+To publish on GitHub:
+
+```powershell
+git tag v0.1.0
+git push origin v0.1.0
+```
+
+The included GitHub Actions workflow builds the portable Windows zip and attaches it to a GitHub Release.
 
 ## Git
 
@@ -53,3 +76,7 @@ dist/
 __pycache__/
 *.spec
 ```
+
+## License
+
+Add a `LICENSE` file before publishing publicly so users know what they are allowed to do with the app.

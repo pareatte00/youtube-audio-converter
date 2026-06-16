@@ -8,3 +8,4 @@ bin/
 .venv/
 *.log
 *.tmp
+.env

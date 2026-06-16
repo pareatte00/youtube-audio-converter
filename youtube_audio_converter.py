@@ -71,15 +71,18 @@ def get_resource_dir() -> Path:
     return get_app_dir()
 
 
-def find_tool(command_name: str, exe_name: str) -> str | None:
+def find_bundled_tool(exe_name: str) -> str | None:
     for tool in (
         get_app_dir() / "bin" / exe_name,
         get_resource_dir() / "bin" / exe_name,
     ):
         if tool.exists():
             return str(tool)
+    return None
 
-    return shutil.which(command_name) or shutil.which(exe_name)
+
+def find_tool(command_name: str, exe_name: str) -> str | None:
+    return find_bundled_tool(exe_name) or shutil.which(command_name) or shutil.which(exe_name)
 
 
 def get_embedded_ytdlp_command() -> list[str] | None:
@@ -95,20 +98,27 @@ def get_embedded_ytdlp_command() -> list[str] | None:
 
 
 def get_ytdlp_command() -> list[str] | None:
-    local_ytdlp = find_tool("yt-dlp", "yt-dlp.exe")
+    local_ytdlp = find_bundled_tool("yt-dlp.exe")
     if local_ytdlp:
         return [local_ytdlp]
 
-    return get_embedded_ytdlp_command()
+    embedded = get_embedded_ytdlp_command()
+    if embedded:
+        return embedded
+
+    path_ytdlp = shutil.which("yt-dlp") or shutil.which("yt-dlp.exe")
+    if path_ytdlp:
+        return [path_ytdlp]
+    return None
 
 
 def get_ytdlp_status_label() -> str:
-    local_ytdlp = find_tool("yt-dlp", "yt-dlp.exe")
+    local_ytdlp = find_bundled_tool("yt-dlp.exe")
     if local_ytdlp:
         return local_ytdlp
     if get_embedded_ytdlp_command():
         return "embedded"
-    return "missing"
+    return shutil.which("yt-dlp") or shutil.which("yt-dlp.exe") or "missing"
 
 
 def default_download_dir() -> Path:

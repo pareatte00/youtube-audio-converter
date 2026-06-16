@@ -29,12 +29,17 @@ try {
     python -m pip install pyinstaller
   }
 
+  python -m pip show yt-dlp *> $null
+  if ($LASTEXITCODE -ne 0) {
+    Write-Host "Installing yt-dlp..."
+    python -m pip install yt-dlp
+  }
+
   $SourceBin = Join-Path $PSScriptRoot "bin"
-  $YtDlpExe = Join-Path $SourceBin "yt-dlp.exe"
   $FfmpegExe = Join-Path $SourceBin "ffmpeg.exe"
 
-  if (-not (Test-Path $YtDlpExe) -or -not (Test-Path $FfmpegExe)) {
-    Write-Host "Installing portable tools..."
+  if (-not (Test-Path $FfmpegExe)) {
+    Write-Host "Installing portable ffmpeg..."
     powershell -ExecutionPolicy Bypass -File ".\install-tools.ps1" -TargetRoot $PSScriptRoot
   }
 
@@ -53,13 +58,13 @@ try {
     --name "YouTubeAudioConverter" `
     --distpath $IntermediateDist `
     --workpath $PortableWork `
+    --collect-submodules "yt_dlp" `
     ".\youtube_audio_converter.py"
 
   Move-Item -LiteralPath (Join-Path $IntermediateDist "YouTubeAudioConverter") -Destination $OutputRoot
 
   $OutputBin = Join-Path $OutputRoot "bin"
   New-Item -ItemType Directory -Force -Path $OutputBin | Out-Null
-  Copy-Item -Force -Path $YtDlpExe -Destination (Join-Path $OutputBin "yt-dlp.exe")
   Copy-Item -Force -Path $FfmpegExe -Destination (Join-Path $OutputBin "ffmpeg.exe")
 
   Remove-GeneratedDirectory $IntermediateDist
