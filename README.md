@@ -1,0 +1,55 @@
+# YouTube Audio Converter
+
+A small Windows-friendly desktop app for converting authorized YouTube videos to audio.
+
+Use it only with videos you own, created, or have permission to download.
+
+## Best Mode
+
+- **Original best audio**: best quality and fastest because it avoids re-encoding.
+- **MP3 V0**: recommended MP3 mode when you need `.mp3`.
+- **MP3 320 kbps**: larger MP3 files for tools that specifically expect 320 kbps.
+- **M4A**: good compatibility without forcing MP3. Thumbnail embedding is skipped to avoid ffprobe-only post-processing failures.
+
+## Run From Source
+
+```powershell
+.\run.ps1
+```
+
+## Build The Portable App
+
+```powershell
+.\build-portable.ps1
+```
+
+The build script installs local build tools if needed, then creates:
+
+```text
+dist\YouTubeAudioConverterPortable\
+  YouTubeAudioConverter.exe
+  _internal\
+  bin\
+    yt-dlp.exe
+    ffmpeg.exe
+```
+
+Run the app with:
+
+```powershell
+.\dist\YouTubeAudioConverterPortable\YouTubeAudioConverter.exe
+```
+
+Keep the whole `YouTubeAudioConverterPortable` folder together when moving it.
+
+## Git
+
+```text
+Commit source files only. Generated app output is ignored:
+
+bin/
+build/
+dist/
+__pycache__/
+*.spec
+```

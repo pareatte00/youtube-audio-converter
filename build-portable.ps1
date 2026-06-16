@@ -1,0 +1,76 @@
+$ErrorActionPreference = "Stop"
+
+function Remove-GeneratedDirectory {
+  param(
+    [Parameter(Mandatory = $true)]
+    [string]$Path
+  )
+
+  $distRoot = [System.IO.Path]::GetFullPath((Join-Path $PSScriptRoot "dist"))
+  if (-not $distRoot.EndsWith([System.IO.Path]::DirectorySeparatorChar)) {
+    $distRoot = "$distRoot$([System.IO.Path]::DirectorySeparatorChar)"
+  }
+  $target = [System.IO.Path]::GetFullPath($Path)
+
+  if (-not $target.StartsWith($distRoot, [System.StringComparison]::OrdinalIgnoreCase)) {
+    throw "Refusing to delete outside generated dist folder: $target"
+  }
+
+  if (Test-Path $target) {
+    Remove-Item -LiteralPath $target -Recurse -Force
+  }
+}
+
+Push-Location $PSScriptRoot
+try {
+  python -m pip show pyinstaller *> $null
+  if ($LASTEXITCODE -ne 0) {
+    Write-Host "Installing PyInstaller..."
+    python -m pip install pyinstaller
+  }
+
+  $SourceBin = Join-Path $PSScriptRoot "bin"
+  $YtDlpExe = Join-Path $SourceBin "yt-dlp.exe"
+  $FfmpegExe = Join-Path $SourceBin "ffmpeg.exe"
+
+  if (-not (Test-Path $YtDlpExe) -or -not (Test-Path $FfmpegExe)) {
+    Write-Host "Installing portable tools..."
+    powershell -ExecutionPolicy Bypass -File ".\install-tools.ps1" -TargetRoot $PSScriptRoot
+  }
+
+  $OutputRoot = Join-Path $PSScriptRoot "dist\YouTubeAudioConverterPortable"
+  $IntermediateDist = Join-Path $PSScriptRoot "dist\portable-build"
+  $PortableWork = Join-Path $PSScriptRoot "build\portable"
+
+  Remove-GeneratedDirectory $OutputRoot
+  Remove-GeneratedDirectory $IntermediateDist
+
+  python -m PyInstaller `
+    --noconfirm `
+    --clean `
+    --onedir `
+    --windowed `
+    --name "YouTubeAudioConverter" `
+    --distpath $IntermediateDist `
+    --workpath $PortableWork `
+    ".\youtube_audio_converter.py"
+
+  Move-Item -LiteralPath (Join-Path $IntermediateDist "YouTubeAudioConverter") -Destination $OutputRoot
+
+  $OutputBin = Join-Path $OutputRoot "bin"
+  New-Item -ItemType Directory -Force -Path $OutputBin | Out-Null
+  Copy-Item -Force -Path $YtDlpExe -Destination (Join-Path $OutputBin "yt-dlp.exe")
+  Copy-Item -Force -Path $FfmpegExe -Destination (Join-Path $OutputBin "ffmpeg.exe")
+
+  Remove-GeneratedDirectory $IntermediateDist
+
+  Write-Host ""
+  Write-Host "Built portable folder:"
+  Write-Host "  $OutputRoot"
+  Write-Host ""
+  Write-Host "Run:"
+  Write-Host "  $OutputRoot\YouTubeAudioConverter.exe"
+}
+finally {
+  Pop-Location
+}
